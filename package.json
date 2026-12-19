@@ -1,4 +1,13 @@
 {
+  "name": "minor-project",
+  "version": "1.0.0",
+  "description": "APIHub Marketplace - Full Stack Project",
+  "scripts": {
+    "dev": "npm --prefix backend run dev",
+    "start": "npm --prefix backend start",
+    "backend": "npm --prefix backend run dev",
+    "frontend": "npm --prefix frontend run dev"
+  },
   "dependencies": {
     "mongoose": "^9.11.0"
   }

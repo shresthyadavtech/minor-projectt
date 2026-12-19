@@ -1,23 +1,20 @@
-"use client"
-import { use, useState } from "react";
-
-
-/**
- * Login page for an API collection marketplace.
- * Self-contained: no Tailwind or UI library needed, only React.
- * Replace the `handleSubmit` stub with your real auth call.
- */
+"use client";
+import React, { useState } from "react";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import toast, { Toaster } from "react-hot-toast";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
 
 .am-root {
-  --paper: #eef2f6;
+  --paper: #f4f6fa;
   --card: #ffffff;
   --ink: #14213d;
   --muted: #5b6b82;
   --line: #d3dbe6;
-  --accent: #2f5bff;
+  --accent: #613cff;
   --accent-ink: #ffffff;
   --signal: #ffb020;
   --danger: #c4311f;
@@ -41,18 +38,18 @@ const css = `
   flex-direction: column;
   justify-content: space-between;
   gap: 40px;
-  background: var(--term-bg);
+  background: linear-gradient(135deg, #101935 0%, #17244a 100%);
   color: var(--term-text);
 }
-.am-brand { display: flex; align-items: center; gap: 10px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px; color: #fff; }
-.am-logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
-.am-headline { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 52px); line-height: 1.08; letter-spacing: -0.02em; color: #fff; margin: 0 0 16px; max-width: 14ch; }
-.am-sub { color: var(--term-dim); font-size: 17px; line-height: 1.55; max-width: 44ch; margin: 0; }
+.am-brand { display: flex; align-items: center; gap: 10px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px; color: #fff; text-decoration: none; }
+.am-logo { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #613cff, #9851fc); display: grid; place-items: center; font-size: 16px; font-weight: bold; }
+.am-headline { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 50px); line-height: 1.1; letter-spacing: -0.02em; color: #fff; margin: 0 0 16px; max-width: 14ch; }
+.am-sub { color: var(--term-dim); font-size: 16px; line-height: 1.6; max-width: 44ch; margin: 0; }
 
 .am-term { border: 1px solid #2a3b5e; border-radius: 12px; background: #0f1a30; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.7; overflow-x: auto; }
-.am-term-bar { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #2a3b5e; color: var(--term-dim); }
-.am-status { color: #4ade80; }
-.am-term pre { margin: 0; padding: 16px; white-space: pre; }
+.am-term-bar { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #2a3b5e; color: var(--term-dim); font-size: 12px; }
+.am-status { color: #4ade80; font-weight: 600; }
+.am-term pre { margin: 0; padding: 16px; white-space: pre; font-size: 12px; }
 .am-k { color: #8fb0ff; }
 .am-s { color: #ffd37a; }
 .am-d { color: var(--term-dim); }
@@ -62,15 +59,15 @@ const css = `
 
 /* ---------- right: form ---------- */
 .am-formside { display: grid; place-items: center; padding: 40px 24px; }
-.am-card { width: 100%; max-width: 400px; }
-.am-card h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; letter-spacing: -0.01em; margin: 0 0 6px; }
-.am-card > p { margin: 0 0 28px; color: var(--muted); }
-.am-card > p a { color: var(--accent); font-weight: 500; text-decoration: none; }
+.am-card { width: 100%; max-width: 420px; }
+.am-card h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; letter-spacing: -0.01em; margin: 0 0 6px; }
+.am-card > p { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+.am-card > p a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .am-card > p a:hover { text-decoration: underline; }
 
 .am-oauth { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-.am-btn-ghost { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 500 14px 'IBM Plex Sans', sans-serif; cursor: pointer; }
-.am-btn-ghost:hover { border-color: var(--ink); }
+.am-btn-ghost { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 500 14px 'IBM Plex Sans', sans-serif; cursor: pointer; transition: 0.2s; }
+.am-btn-ghost:hover { border-color: var(--ink); background: #fdfdfd; }
 
 .am-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
 .am-or::before, .am-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -78,7 +75,8 @@ const css = `
 .am-field { margin-bottom: 16px; }
 .am-field label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
 .am-input-wrap { position: relative; }
-.am-input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 400 15px 'IBM Plex Sans', sans-serif; }
+.am-input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 400 15px 'IBM Plex Sans', sans-serif; outline: none; transition: 0.2s; }
+.am-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(97, 60, 255, 0.15); }
 .am-input::placeholder { color: #9aa8bd; }
 .am-input[aria-invalid="true"] { border-color: var(--danger); }
 .am-toggle { position: absolute; right: 6px; top: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 500 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
@@ -86,29 +84,27 @@ const css = `
 .am-err { color: var(--danger); font-size: 13px; margin: 6px 0 0; }
 
 .am-row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 22px; font-size: 14px; }
-.am-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.am-check input { width: 16px; height: 16px; accent-color: var(--accent); }
-.am-row a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.am-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.am-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.am-row a { color: var(--accent); text-decoration: none; font-weight: 500; font-size: 13px; }
 .am-row a:hover { text-decoration: underline; }
 
-.am-submit { width: 100%; height: 48px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: 500 16px 'IBM Plex Sans', sans-serif; cursor: pointer; }
-.am-submit:hover:not(:disabled) { background: #1f46e0; }
+.am-submit { width: 100%; height: 48px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #613cff, #823bee); color: var(--accent-ink); font: 600 16px 'IBM Plex Sans', sans-serif; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(97, 60, 255, 0.25); }
+.am-submit:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .am-submit:disabled { opacity: .7; cursor: progress; }
 
 .am-banner { margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; font-size: 14px; background: #fdeceb; color: var(--danger); border: 1px solid #f3c5bf; }
 .am-banner.ok { background: #e8f7ee; color: #146c3a; border-color: #b7e3c8; }
-.am-fine { margin-top: 24px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.am-fine { margin-top: 24px; font-size: 12px; color: var(--muted); line-height: 1.5; text-align: center; }
+.am-fine a { color: var(--accent); text-decoration: none; }
 
 .am-root :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 
 @media (max-width: 860px) {
   .am-root { grid-template-columns: 1fr; }
-  .am-showcase { padding: 28px 24px; gap: 24px; }
-  .am-headline { max-width: none; }
+  .am-showcase { padding: 32px 24px; gap: 24px; }
+  .am-headline { max-width: none; font-size: 28px; }
   .am-stats { display: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .am-btn-ghost, .am-submit, .am-input { transition: background .15s, border-color .15s; }
 }
 `;
 
@@ -127,7 +123,8 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export default function ApiMarketLogin({ onLogin }) {
+export default function ApiMarketLogin() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
@@ -138,10 +135,10 @@ export default function ApiMarketLogin({ onLogin }) {
 
   const validate = () => {
     const e = {};
-    if (!email.trim()) e.email = "Enter your email address.";
-    else if (!/^\S+@\S+\.\S+$/.test(email)) e.email = "Enter a valid email, like name@company.com.";
-    if (!password) e.password = "Enter your password.";
-    else if (password.length < 8) e.password = "Passwords have at least 8 characters.";
+    if (!email.trim()) e.email = "Please enter your email address.";
+    else if (!/^\S+@\S+\.\S+$/.test(email)) e.email = "Enter a valid email (e.g., name@example.com).";
+    if (!password) e.password = "Please enter your password.";
+    else if (password.length < 6) e.password = "Password must be at least 6 characters.";
     return e;
   };
 
@@ -154,67 +151,93 @@ export default function ApiMarketLogin({ onLogin }) {
 
     setLoading(true);
     try {
-      // TODO: replace with your real auth request, e.g.
-      // const res = await fetch("/api/auth/login", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ email, password, remember }),
-      // });
-      // if (!res.ok) throw new Error("Email or password is incorrect.");
-      await new Promise((r) => setTimeout(r, 900)); // fake latency
-      setStatus({ type: "ok", msg: "Signed in. Redirecting to your dashboard." });
-      onLogin?.({ email, remember });
+      const response = await axios.post("http://localhost:5000/user/authenticate", {
+        email: email.trim().toLowerCase(),
+        password: password,
+      });
+
+      const { token, user } = response.data;
+
+      // Store auth session
+      if (typeof window !== "undefined") {
+        if (remember) {
+          localStorage.setItem("token", token);
+          localStorage.setItem("user", JSON.stringify(user || { email }));
+        } else {
+          sessionStorage.setItem("token", token);
+          sessionStorage.setItem("user", JSON.stringify(user || { email }));
+          // Also set in localStorage for cross-page persistence
+          localStorage.setItem("token", token);
+          localStorage.setItem("user", JSON.stringify(user || { email }));
+        }
+      }
+
+      setStatus({ type: "ok", msg: "Signed in successfully! Redirecting..." });
+      toast.success("Welcome back! Redirecting to homepage...");
+
+      setTimeout(() => {
+        router.push("/");
+      }, 1200);
     } catch (err) {
-      setStatus({ type: "error", msg: err.message || "Sign in failed. Try again." });
+      console.error("Login error:", err);
+      const serverMsg =
+        err.response?.data?.message ||
+        err.response?.data?.massage ||
+        "Login failed. Please check your email and password.";
+      setStatus({ type: "error", msg: serverMsg });
+      toast.error(serverMsg);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOAuth = (provider) => {
+    toast(`${provider} Sign-In is coming soon! Please sign in with your email.`, {
+      icon: "ℹ️",
+    });
+  };
+
   return (
     <div className="am-root">
       <style>{css}</style>
+      <Toaster position="top-right" />
 
       {/* Left: product showcase */}
       <aside className="am-showcase">
-        <div className="am-brand">
-          <span className="am-logo" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 6 3 12l5 6M16 6l5 6-5 6" />
-            </svg>
-          </span>
-          Endpoint Market
-        </div>
+        <Link href="/" className="am-brand">
+          <span className="am-logo" aria-hidden="true">✦</span>
+          APIHub Marketplace
+        </Link>
 
         <div>
           <h1 className="am-headline">Find an API. Make your first call in minutes.</h1>
           <p className="am-sub">
-            Browse tested API collections, subscribe with one key, and track usage and billing in one place.
+            Browse tested API collections, subscribe with one key, and track usage and billing in one unified platform.
           </p>
         </div>
 
         <div className="am-term" role="img" aria-label="Example API request and response">
           <div className="am-term-bar">
-            <span>GET /v1/weather/forecast</span>
-            <span className="am-status">200 OK · 84 ms</span>
+            <span>GET /v1/weather/current</span>
+            <span className="am-status">200 OK · 62 ms</span>
           </div>
           <pre>
-{`curl `}<span className="am-s">api.endpointmarket.dev</span>{`/v1/weather/forecast \\
-  -H `}<span className="am-s">"x-api-key: em_live_••••"</span>{`
+{`curl `}<span className="am-s">https://api.apihub.dev/v1/weather/current \\</span>{`
+  -H `}<span className="am-s">"Authorization: Bearer api_live_••••"</span>{`
 
 {
-  `}<span className="am-k">"city"</span>{`: `}<span className="am-s">"Lucknow"</span>{`,
-  `}<span className="am-k">"temp_c"</span>{`: 31,
-  `}<span className="am-k">"conditions"</span>{`: `}<span className="am-s">"Partly cloudy"</span>{`,
-  `}<span className="am-k">"quota_left"</span>{`: 9842
+  `}<span className="am-k">"city"</span>{`: `}<span className="am-s">"New York"</span>{`,
+  `}<span className="am-k">"temp_c"</span>{`: 22.5,
+  `}<span className="am-k">"condition"</span>{`: `}<span className="am-s">"Sunny"</span>{`,
+  `}<span className="am-k">"status"</span>{`: `}<span className="am-s">"success"</span>{`
 }`}
           </pre>
         </div>
 
         <div className="am-stats">
-          <span><strong>2,400+</strong>API collections</span>
-          <span><strong>180k</strong>developers</span>
-          <span><strong>99.95%</strong>gateway uptime</span>
+          <span><strong>100+</strong>Verified APIs</span>
+          <span><strong>50k+</strong>Developers</span>
+          <span><strong>99.9%</strong>Gateway Uptime</span>
         </div>
       </aside>
 
@@ -223,14 +246,14 @@ export default function ApiMarketLogin({ onLogin }) {
         <div className="am-card">
           <h2>Sign in</h2>
           <p>
-            New here? <a href="/signup">Create a free account</a>
+            New here? <Link href="/signup">Create a free account</Link>
           </p>
 
           <div className="am-oauth">
-            <button type="button" className="am-btn-ghost" onClick={() => alert("Connect GitHub OAuth here")}>
+            <button type="button" className="am-btn-ghost" onClick={() => handleOAuth("GitHub")}>
               <GitHubIcon /> GitHub
             </button>
-            <button type="button" className="am-btn-ghost" onClick={() => alert("Connect Google OAuth here")}>
+            <button type="button" className="am-btn-ghost" onClick={() => handleOAuth("Google")}>
               <GoogleIcon /> Google
             </button>
           </div>
@@ -268,7 +291,7 @@ export default function ApiMarketLogin({ onLogin }) {
                   type={showPw ? "text" : "password"}
                   className="am-input"
                   autoComplete="current-password"
-                  placeholder="At least 8 characters"
+                  placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={!!errors.password}
@@ -289,10 +312,19 @@ export default function ApiMarketLogin({ onLogin }) {
 
             <div className="am-row">
               <label className="am-check">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
                 Keep me signed in
               </label>
-              <a href="/forgot-password">Forgot password?</a>
+              <span
+                onClick={() => toast("Password reset instructions will be sent to your email.", { icon: "📧" })}
+                style={{ cursor: "pointer", color: "var(--accent)" }}
+              >
+                Forgot password?
+              </span>
             </div>
 
             <button type="submit" className="am-submit" disabled={loading}>
@@ -301,8 +333,14 @@ export default function ApiMarketLogin({ onLogin }) {
           </form>
 
           <p className="am-fine">
-            By signing in, you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.
+            By signing in, you agree to the <span style={{ color: "var(--accent)", cursor: "pointer" }}>Terms of Service</span> and <span style={{ color: "var(--accent)", cursor: "pointer" }}>Privacy Policy</span>.
           </p>
+
+          <div style={{ marginTop: 20, textAlign: "center" }}>
+            <Link href="/" style={{ fontSize: 13, color: "var(--muted)", textDecoration: "none" }}>
+              ← Return to Homepage
+            </Link>
+          </div>
         </div>
       </main>
     </div>

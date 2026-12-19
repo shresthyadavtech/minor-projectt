@@ -1,12 +1,13 @@
-const {Schema, model} = require('mongoose');
+const { Schema, model } = require('mongoose');
 
-const userModel =require('../models/userModel');
+const userSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    city: { type: String, default: 'Unknown' },
+  },
+  { timestamps: true }
+);
 
-const mySchema = new Schema({
-   name: {type: String, require: true} ,
-   email: {type: String, unique: true},
-   password: {type:String, require: true},
-   city:{type:String, default:'Unknown'}
-},{timestamps: true});
-
-module.exports = model('users', mySchema);
+module.exports = model('users', userSchema);

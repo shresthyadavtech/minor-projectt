@@ -1,9 +1,22 @@
-function Hero() {
+'use client';
+import React from 'react';
+
+function Hero({
+  searchQuery,
+  setSearchQuery,
+  onSearch,
+  onExploreClick,
+  onPublishClick,
+  searchInputRef,
+}) {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSearch?.(searchQuery);
+  };
+
   return (
     <section className="hero">
-
       <div className="hero-content">
-
         <h1>
           Discover APIs.
           <br />
@@ -13,68 +26,71 @@ function Hero() {
         <p>
           Find the perfect APIs for your next project.
           <br />
-          Connect, integrate and create amazing things.
+          Connect, integrate, and create amazing things with one API key.
         </p>
 
-        <div className="search-box">
-
+        <form onSubmit={handleSubmit} className="search-box">
           <span>🔍</span>
 
           <input
+            ref={searchInputRef}
             type="text"
-            placeholder="Search for APIs, categories, or keywords..."
+            placeholder="Search for APIs (e.g., weather, ai, currency, maps)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
 
-          <button>
+          <button type="submit">
             Search
           </button>
-
-        </div>
+        </form>
 
         <div className="hero-buttons">
-
-          <button className="primary-btn">
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={onExploreClick}
+          >
             Explore APIs →
           </button>
 
-          <button className="secondary-btn">
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={onPublishClick}
+          >
             Publish Your API
           </button>
-
         </div>
-
       </div>
 
       <div className="hero-visual">
-
         <div className="glow-circle"></div>
 
         <div className="laptop">
           💻
         </div>
 
-        <div className="floating-icon icon-1">
+        <div className="floating-icon icon-1" title="API Engine">
           ⚙️
         </div>
 
-        <div className="floating-icon icon-2">
+        <div className="floating-icon icon-2" title="Cloud Hosted">
           ☁️
         </div>
 
-        <div className="floating-icon icon-3">
+        <div className="floating-icon icon-3" title="Secure Endpoints">
           🛡️
         </div>
 
-        <div className="floating-icon icon-4">
+        <div className="floating-icon icon-4" title="Database Connected">
           💾
         </div>
 
-        <div className="floating-icon icon-5">
+        <div className="floating-icon icon-5" title="Code Ready">
           &lt;/&gt;
         </div>
-
       </div>
-
     </section>
   );
 }

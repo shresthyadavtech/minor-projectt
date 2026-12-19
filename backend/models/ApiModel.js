@@ -1,53 +1,57 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
-const userSchema = new mongoose.Schema(
+const apiSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
-
-    email: {
+    category: {
       type: String,
       required: true,
-      unique: true,
-      lowercase: true,
-      trim: true
+      trim: true,
     },
-
-    password: {
+    description: {
       type: String,
       required: true,
-      minlength: 6
     },
-
-    profileImage: {
+    icon: {
       type: String,
-      default: ""
+      default: '⚡',
     },
-
-    role: {
+    rating: {
       type: String,
-      enum: ["user", "seller", "admin"],
-      default: "user"
+      default: '4.8',
     },
-
-    bio: {
+    users: {
       type: String,
-      default: ""
+      default: '1.5k users',
     },
-
-    isVerified: {
-      type: Boolean,
-      default: false
-    }
+    price: {
+      type: String,
+      default: 'Free',
+    },
+    type: {
+      type: String,
+      enum: ['Free', 'Paid', 'Freemium'],
+      default: 'Free',
+    },
+    endpoint: {
+      type: String,
+      default: 'https://api.apihub.dev/v1/resource',
+    },
+    creator: {
+      type: String,
+      default: 'Community Developer',
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
-const User = mongoose.model("Api", userSchema);
+// Prevent re-compilation of model in dev mode
+const Api = mongoose.models.Api || mongoose.model('Api', apiSchema);
 
-module.exports = User;
+module.exports = Api;

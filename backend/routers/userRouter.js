@@ -1,123 +1,192 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const auth = require('../middlewares/auth');
+const Model = require('../models/userModel');
 require('dotenv').config();
 
 const router = express.Router();
 
-router.post('/add', (req, res) => {
-    console.log(req.body);
+// 1. Register new user
+router.post('/add', async (req, res) => {
+  try {
+    const { name, email, password, city } = req.body;
 
-    new Model(req.body).save()
-        .then((result) => {
-            res.status(200).json(result);
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
 
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
+    const cleanEmail = email.trim().toLowerCase();
 
-        });
+    // Check if user already exists
+    const existing = await Model.findOne({ email: cleanEmail });
+    if (existing) {
+      return res.status(400).json({ message: 'An account with this email already exists.' });
+    }
+
+    const newUser = new Model({
+      name: name.trim(),
+      email: cleanEmail,
+      password: password,
+      city: city ? city.trim() : 'Unknown',
+    });
+
+    const savedUser = await newUser.save();
+
+    res.status(201).json({
+      message: 'User registered successfully!',
+      user: {
+        _id: savedUser._id,
+        name: savedUser.name,
+        email: savedUser.email,
+        city: savedUser.city,
+        createdAt: savedUser.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('Registration error:', err);
+    if (err.code === 11000) {
+      return res.status(400).json({ message: 'An account with this email already exists.' });
+    }
+    res.status(500).json({ message: 'Registration failed.', error: err.message });
+  }
 });
 
-router.get('/getall' ,auth , (req, res) => {
-    Model.find()
-        .then((result) => {
-            res.status(200).json(result);
-
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-
-        });
-});
-router.get('/getbycity/:city', (req, res) => {
-    Model.find({ city: req.params.city })
-        .then((result) => {
-            res.status(200).json(result);
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-
-        });
-});
-router.get('/getbymail/:email', (req, res) => {
-    Model.findOne({ email: req.params.email })
-        .then((result) => {
-            res.status(200).json(result);
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-
-        });
-})
-router.get('/getbyid/:id', (req, res) => {
-    Model.findById(req.params.id)
-        .then((result) => {
-            res.status(200).json(result);
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-        });
-});
-router.delete('/delete/:id', (req, res) => {
-    Model.findByIdAndDelete(req.params.id)
-        .then((result) => {
-            res.status(200).json(result);
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-        })
-});
-router.put('/update/:id', (req, res) => {
-    Model.findByIdAndUpdate(req.params.id, req.body, { new: true })
-        .then((result) => {
-            res.status(200).json(result);
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-        })
-});
-router.post('/authenticate', (req, res) => {
-
+// 2. Authenticate / Login user
+router.post('/authenticate', async (req, res) => {
+  try {
     const { email, password } = req.body;
 
-    Model.findOne({ email, password })
-        .then((result) => {
-            if (result) {
-                //login success
-                //create token
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
 
-                const { _id, name } = result;
-                jwt.sign(
-                    { _id, name },
-                    process.env.JWT_SECRET,
-                    { expiresIn: '1h' },
-                    (err, token) => {
-                        if (err) {
-                            console.log(err);
-                            res.status(500).json(err);
-                        } else {
-                            res.status(200).json({ token });
-                        }
-                    }
-                )
-            } else {
-                //login failed
-                res.status(403).json({ massage: 'Invalid Credentials' })
-            }
-        }).catch((err) => {
-            console.log(err);
-            res.status(500).json(err);
-        });
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await Model.findOne({ email: cleanEmail, password: password });
 
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid email or password.' });
+    }
+
+    const secret = process.env.JWT_SECRET || 'supersecretjwtkey_minorpjt_2026';
+    const payload = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+    };
+
+    jwt.sign(payload, secret, { expiresIn: '7d' }, (err, token) => {
+      if (err) {
+        console.error('JWT sign error:', err);
+        return res.status(500).json({ message: 'Token generation failed.', error: err.message });
+      }
+
+      res.status(200).json({
+        message: 'Login successful!',
+        token,
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          city: user.city,
+        },
+      });
+    });
+  } catch (err) {
+    console.error('Authentication error:', err);
+    res.status(500).json({ message: 'Server error during authentication.', error: err.message });
+  }
 });
-// router.get('uodate', (req, res) => {
-//     res.send('response from user update')
-// })
 
-//getall
-//getbyid
-//delete
-//update
+// 3. Get current logged in user profile (Requires token)
+router.get('/me', auth, async (req, res) => {
+  try {
+    const user = await Model.findById(req.user._id).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+    res.status(200).json(user);
+  } catch (err) {
+    res.status(500).json({ message: 'Error retrieving profile.', error: err.message });
+  }
+});
+
+// 4. Get all users (Excluding passwords)
+router.get('/getall', async (req, res) => {
+  try {
+    const users = await Model.find().select('-password').sort({ createdAt: -1 });
+    res.status(200).json(users);
+  } catch (err) {
+    console.error('Error in /user/getall:', err);
+    res.status(500).json({ message: 'Error retrieving users.', error: err.message });
+  }
+});
+
+// 5. Get users by city
+router.get('/getbycity/:city', async (req, res) => {
+  try {
+    const users = await Model.find({ city: new RegExp(`^${req.params.city}$`, 'i') }).select('-password');
+    res.status(200).json(users);
+  } catch (err) {
+    res.status(500).json({ message: 'Error retrieving users by city.', error: err.message });
+  }
+});
+
+// 6. Get user by email
+router.get('/getbymail/:email', async (req, res) => {
+  try {
+    const user = await Model.findOne({ email: req.params.email.toLowerCase() }).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email.' });
+    }
+    res.status(200).json(user);
+  } catch (err) {
+    res.status(500).json({ message: 'Error retrieving user by email.', error: err.message });
+  }
+});
+
+// 7. Get user by ID
+router.get('/getbyid/:id', async (req, res) => {
+  try {
+    const user = await Model.findById(req.params.id).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+    res.status(200).json(user);
+  } catch (err) {
+    res.status(500).json({ message: 'Error retrieving user.', error: err.message });
+  }
+});
+
+// 8. Delete user by ID
+router.delete('/delete/:id', async (req, res) => {
+  try {
+    const deleted = await Model.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'User not found to delete.' });
+    }
+    res.status(200).json({ message: 'User deleted successfully.' });
+  } catch (err) {
+    res.status(500).json({ message: 'Error deleting user.', error: err.message });
+  }
+});
+
+// 9. Update user by ID
+router.put('/update/:id', async (req, res) => {
+  try {
+    const updateData = { ...req.body };
+    // If updating email, make sure it's lowercase
+    if (updateData.email) {
+      updateData.email = updateData.email.trim().toLowerCase();
+    }
+
+    const updated = await Model.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-password');
+    if (!updated) {
+      return res.status(404).json({ message: 'User not found to update.' });
+    }
+    res.status(200).json({ message: 'User updated successfully.', user: updated });
+  } catch (err) {
+    res.status(500).json({ message: 'Error updating user.', error: err.message });
+  }
+});
 
 module.exports = router;

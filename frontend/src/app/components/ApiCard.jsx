@@ -1,17 +1,19 @@
-function ApiCard({ api }) {
+'use client';
+import React from 'react';
+
+function ApiCard({ api, onSelectApi }) {
+  const badgeClass = (api.type || 'free').toLowerCase();
+
   return (
     <div className="api-card">
-
       <div className="api-top">
-
         <div className="api-icon">
-          {api.icon}
+          {api.icon || '⚡'}
         </div>
 
-        <span className={`api-badge ${api.type.toLowerCase()}`}>
-          {api.type}
+        <span className={`api-badge ${badgeClass}`}>
+          {api.type || 'Free'}
         </span>
-
       </div>
 
       <h3>{api.name}</h3>
@@ -21,8 +23,8 @@ function ApiCard({ api }) {
       </p>
 
       <div className="rating">
-        ⭐ {api.rating}
-        <span>({api.users})</span>
+        ⭐ {api.rating || '4.8'}
+        <span> ({api.users || '1.2k users'})</span>
       </div>
 
       <p className="description">
@@ -30,17 +32,18 @@ function ApiCard({ api }) {
       </p>
 
       <div className="api-bottom">
-
         <strong>
-          {api.price}
+          {api.price || 'Free'}
         </strong>
 
-        <button>
+        <button
+          type="button"
+          onClick={() => onSelectApi?.(api)}
+          title="Explore endpoint and code snippets"
+        >
           View API →
         </button>
-
       </div>
-
     </div>
   );
 }
